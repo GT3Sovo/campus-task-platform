@@ -1,0 +1,28 @@
+<% layout('layout') %>
+
+<h1>收到的评价</h1>
+
+<% if (reviews.length === 0) { %>
+  <div class="empty-state">
+    <p>暂无收到的评价</p>
+    <a href="/tasks/hall" class="btn btn-primary">去做任务</a>
+  </div>
+<% } else { %>
+  <div class="reviews-list">
+    <% reviews.forEach(r => { %>
+      <div class="card review-card">
+        <div class="review-header">
+          <strong><%= r.reviewer_name %></strong>
+          <span class="review-rating">
+            <% for (let i = 0; i < r.rating; i++) { %> <%- '&#x2B50;' %> <% } %>
+          </span>
+        </div>
+        <p class="review-comment"><%= r.comment || '未留下评论' %></p>
+        <div class="review-meta">
+          <span>任务: <%= r.task_title %></span>
+          <span><%= r.created_at %></span>
+        </div>
+      </div>
+    <% }); %>
+  </div>
+<% } %>

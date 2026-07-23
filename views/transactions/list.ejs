@@ -1,0 +1,70 @@
+<% layout('layout') %>
+
+<h1>资金中心</h1>
+
+<div class="dashboard-grid">
+  <div class="card">
+    <h3> <%- '&#x1F4B0;' %> 总余额</h3>
+    <div class="stat-value"><%= user.balance %></div>
+  </div>
+  <div class="card">
+    <h3> <%- '&#x1F512;' %> 冻结余额</h3>
+    <div class="stat-value"><%= user.frozen_balance %></div>
+  </div>
+  <div class="card">
+    <h3> <%- '&#x2705;' %> 可用余额</h3>
+    <div class="stat-value text-green"><%= user.balance - user.frozen_balance %></div>
+  </div>
+</div>
+
+<div class="dashboard-grid" style="margin-top: 20px;">
+  <div class="card">
+    <h3>充值</h3>
+    <form method="POST" action="/transactions/deposit" class="inline-form">
+      <input type="number" name="amount" min="1" placeholder="充值金额" required>
+      <button type="submit" class="btn btn-primary">充值（模拟）</button>
+    </form>
+  </div>
+  <div class="card">
+    <h3>取出</h3>
+    <p class="text-muted" style="margin-bottom:12px;">可用余额：<%= user.balance - user.frozen_balance %></p>
+    <form method="POST" action="/transactions/withdraw" class="inline-form">
+      <input type="number" name="amount" min="1" max="<%= user.balance - user.frozen_balance %>" placeholder="取出金额" required>
+      <button type="submit" class="btn btn-warning">取出</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+  <h3>交易流水</h3>
+  <% if (transactions.length === 0) { %>
+    <p class="text-muted">暂无交易记录</p>
+  <% } else { %>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>类型</th>
+          <th>金额</th>
+          <th>变更前</th>
+          <th>变更后</th>
+          <th>说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% transactions.forEach(tx => { %>
+          <tr>
+            <td><%= tx.created_at %></td>
+            <td><span class="tx-type tx-<%= tx.type %>"><%= typeLabels[tx.type] %></span></td>
+            <td class="<%= ['transfer_in', 'deposit', 'refund'].includes(tx.type) ? 'text-green' : 'text-red' %>">
+              <%= ['transfer_in', 'deposit', 'refund'].includes(tx.type) ? '+' : '-' %><%= tx.amount %>
+            </td>
+            <td><%= tx.balance_before %></td>
+            <td><%= tx.balance_after %></td>
+            <td><%= tx.description %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</div>

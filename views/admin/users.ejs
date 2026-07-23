@@ -1,0 +1,32 @@
+<% layout('layout') %>
+
+<h1>用户管理</h1>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>用户名</th>
+      <th>角色</th>
+      <th>余额</th>
+      <th>冻结</th>
+      <th>信用分</th>
+      <th>注册时间</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% users.forEach(u => { %>
+      <tr>
+        <td><%= u.id %></td>
+        <td><%= u.username %></td>
+        <td><span class="role-badge role-<%= u.role %>">
+          <%= u.role === 'admin' ? '管理员' : (u.role === 'helper' ? '接单方' : '需求方') %>
+        </span></td>
+        <td><%= u.balance %></td>
+        <td><%= u.frozen_balance %></td>
+        <td class="<%= u.credit_score >= 80 ? 'text-green' : 'text-red' %>"><%= u.credit_score %></td>
+        <td><%= u.created_at %></td>
+      </tr>
+    <% }); %>
+  </tbody>
+</table>

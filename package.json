@@ -1,0 +1,24 @@
+{
+  "name": "campus-task-platform",
+  "version": "1.0.0",
+  "description": "校园万事达 —— 互助与众包任务平台",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "ejs": "^3.1.9",
+    "sql.js": "^1.10.3",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "socket.io": "^4.7.4",
+    "multer": "^1.4.5-lts.1",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.3.1"
+  },
+  "overrides": {
+    "ws": "^8.20.2"
+  }
+}

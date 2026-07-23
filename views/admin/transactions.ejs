@@ -1,0 +1,29 @@
+<% layout('layout') %>
+
+<h1>资金流水（全站）</h1>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>时间</th>
+      <th>用户</th>
+      <th>类型</th>
+      <th>金额</th>
+      <th>说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% const typeLabels = { deposit: '充值', freeze: '冻结', unfreeze: '解冻', transfer_in: '收入', transfer_out: '支出', refund: '退款' }; %>
+    <% transactions.forEach(tx => { %>
+      <tr>
+        <td><%= tx.created_at %></td>
+        <td><%= tx.username %></td>
+        <td><span class="tx-type tx-<%= tx.type %>"><%= typeLabels[tx.type] %></span></td>
+        <td class="<%= ['transfer_in', 'deposit', 'refund'].includes(tx.type) ? 'text-green' : 'text-red' %>">
+          <%= ['transfer_in', 'deposit', 'refund'].includes(tx.type) ? '+' : '-' %><%= tx.amount %>
+        </td>
+        <td><%= tx.description %></td>
+      </tr>
+    <% }); %>
+  </tbody>
+</table>

@@ -1,0 +1,59 @@
+<% layout('layout') %>
+
+<h1>通知中心</h1>
+
+<div class="notif-header">
+  <span>未读: <%= unreadCount %></span>
+  <button onclick="markAllRead()" class="btn btn-sm btn-secondary">全部标记已读</button>
+</div>
+
+<div class="notif-list">
+  <% if (notifications.length === 0) { %>
+    <p class="text-muted">暂无通知</p>
+  <% } else { %>
+    <% notifications.forEach(n => { %>
+      <div class="notif-item <%= n.is_read ? '' : 'notif-unread' %>" id="notif-<%= n.id %>">
+        <div class="notif-content">
+          <span class="notif-type notif-type-<%= n.type %>"><%= getTypeLabel(n.type) %></span>
+          <span><%= n.content %></span>
+        </div>
+        <div class="notif-meta">
+          <span><%= n.created_at %></span>
+          <% if (!n.is_read) { %>
+            <button onclick="markRead(<%= n.id %>)" class="btn btn-sm">标为已读</button>
+          <% } %>
+          <% if (n.related_task_id) { %>
+            <a href="/tasks/detail/<%= n.related_task_id %>" class="btn btn-sm">查看任务</a>
+          <% } %>
+        </div>
+      </div>
+    <% }); %>
+  <% } %>
+</div>
+
+<script>
+function markRead(id) {
+  fetch('/notifications/' + id + '/read', { method: 'POST' })
+    .then(r => r.json())
+    .then(() => { document.getElementById('notif-' + id).classList.remove('notif-unread'); });
+}
+function markAllRead() {
+  fetch('/notifications/read-all', { method: 'POST' })
+    .then(() => location.reload());
+}
+</script>
+
+<%
+function getTypeLabel(type) {
+  const labels = {
+    task_accepted: '任务被接',
+    task_status_changed: '状态变更',
+    task_completed: '任务完成',
+    new_review: '新评价',
+    dispute: '争议',
+    admin_resolved: '管理员裁决',
+    system: '系统通知'
+  };
+  return labels[type] || type;
+}
+%>

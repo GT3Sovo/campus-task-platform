@@ -1,0 +1,114 @@
+<% layout('layout') %>
+
+<h1>发布新任务</h1>
+
+<div class="form-container">
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <div class="card" style="margin-bottom: 20px">
+    <p>可用余额: <strong><%= user.balance - user.frozen_balance %></strong>
+      （总余额: <%= user.balance %>，冻结: <%= user.frozen_balance %>）</p>
+  </div>
+
+  <form method="POST" action="/tasks/create">
+    <div class="form-group">
+      <label for="title">任务标题 *</label>
+      <input type="text" id="title" name="title" required placeholder="例如：北门代取快递">
+    </div>
+
+    <div class="form-group">
+      <label for="description">任务描述 *</label>
+      <textarea id="description" name="description" rows="4" required
+                placeholder="请详细描述任务内容、地点、时间要求等"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="category">任务分类</label>
+      <select id="category" name="category">
+        <option value="取快递">取快递</option>
+        <option value="代买饭">代买饭</option>
+        <option value="搬运">搬运</option>
+        <option value="代课签到">代课签到</option>
+        <option value="取外卖">取外卖</option>
+        <option value="打印">打印</option>
+        <option value="其他">其他</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="location_category">任务地点（选填）</label>
+      <select id="location_category" onchange="onCategoryChange()">
+        <option value="">-- 选择地点类别 --</option>
+        <% categories.forEach(function(cat) { %>
+          <option value="<%= cat.name %>"><%= cat.name %></option>
+        <% }); %>
+      </select>
+    </div>
+
+    <div class="form-group" id="location-select-group" style="display:none">
+      <label for="location_name">具体位置</label>
+      <select id="location_name" name="location_name" onchange="onLocationChange()">
+        <option value="">-- 选择位置 --</option>
+      </select>
+    </div>
+
+    <input type="hidden" id="lat" name="lat">
+    <input type="hidden" id="lng" name="lng">
+
+    <div class="form-group">
+      <label for="reward">报酬（虚拟币）*</label>
+      <input type="number" id="reward" name="reward" required min="1" placeholder="报酬金额">
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">发布任务</button>
+      <a href="/tasks/hall" class="btn btn-secondary">取消</a>
+    </div>
+  </form>
+</div>
+
+<script>
+// 缓存所有位置数据
+var allCategories = <%- JSON.stringify(categories) %>;
+
+function onCategoryChange() {
+  var catName = document.getElementById('location_category').value;
+  var group = document.getElementById('location-select-group');
+  var sel = document.getElementById('location_name');
+
+  // 清空
+  sel.innerHTML = '<option value="">-- 选择位置 --</option>';
+  document.getElementById('lat').value = '';
+  document.getElementById('lng').value = '';
+
+  if (!catName) {
+    group.style.display = 'none';
+    return;
+  }
+
+  var cat = allCategories.find(function(c) { return c.name === catName; });
+  if (!cat) return;
+
+  cat.locations.forEach(function(loc) {
+    var opt = document.createElement('option');
+    opt.value = loc.name;
+    opt.textContent = loc.name;
+    opt.setAttribute('data-lat', loc.lat);
+    opt.setAttribute('data-lng', loc.lng);
+    sel.appendChild(opt);
+  });
+
+  group.style.display = 'block';
+}
+
+function onLocationChange() {
+  var sel = document.getElementById('location_name');
+  var opt = sel.selectedOptions[0];
+  if (opt) {
+    document.getElementById('lat').value = opt.getAttribute('data-lat') || '';
+    document.getElementById('lng').value = opt.getAttribute('data-lng') || '';
+  }
+}
+</script>

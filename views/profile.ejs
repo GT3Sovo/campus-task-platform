@@ -1,0 +1,64 @@
+<% layout('layout') %>
+
+<h1>个人资料</h1>
+
+<div class="dashboard-grid">
+  <div class="card">
+    <h3>账号信息</h3>
+    <div class="meta-item">
+      <span class="meta-label">用户名</span>
+      <span class="meta-value"><%= user.username %></span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">角色</span>
+      <span class="meta-value"><span class="role-badge role-<%= user.role %>"><%= user.role === 'admin' ? '管理员' : (user.role === 'helper' ? '接单方' : '需求方') %></span></span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">余额</span>
+      <span class="meta-value"><%= user.balance %>（可用 <%= user.balance - user.frozen_balance %>）</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-label">信用分</span>
+      <span class="meta-value"><%= user.credit_score %></span>
+    </div>
+    <% if (user.location_name) { %>
+    <div class="meta-item">
+      <span class="meta-label">当前位置</span>
+      <span class="meta-value" style="color:var(--lime-600);"><%= user.location_name %></span>
+    </div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <h3>我在校园的位置</h3>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+    <% if (typeof message !== 'undefined' && message) { %>
+      <div class="alert alert-info"><%= message %></div>
+    <% } %>
+
+    <p class="text-muted" style="margin-bottom:16px;">
+      选择你常在的校园地标，任务大厅将按距离为你排序附近的任务。
+    </p>
+
+    <form method="POST" action="/profile/location">
+      <div class="form-group">
+        <label for="poi_id">选择地标</label>
+        <select id="poi_id" name="poi_id" required>
+          <option value="">-- 请选择 --</option>
+          <% groupedPOIs.forEach(group => { %>
+            <optgroup label="<%= group.category %>">
+              <% group.items.forEach(poi => { %>
+                <option value="<%= poi.id %>" <%= user.location_name === poi.name ? 'selected' : '' %>>
+                  <%= poi.name %>
+                </option>
+              <% }); %>
+            </optgroup>
+          <% }); %>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-accent">保存位置</button>
+    </form>
+  </div>
+</div>

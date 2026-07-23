@@ -1,0 +1,37 @@
+<% layout('layout') %>
+
+<h1>我的任务</h1>
+
+<% if (tasks.length === 0) { %>
+  <div class="empty-state">
+    <p>暂无相关任务</p>
+    <a href="/tasks/hall" class="btn btn-primary">去任务大厅看看</a>
+  </div>
+<% } else { %>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>标题</th>
+        <th>需求方</th>
+        <th>接单方</th>
+        <th>报酬</th>
+        <th>状态</th>
+        <th>时间</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% tasks.forEach(t => { %>
+        <tr>
+          <td><a href="/tasks/detail/<%= t.id %>"><%= t.title %></a></td>
+          <td><%= t.requester_name %></td>
+          <td><%= t.helper_name || '-' %></td>
+          <td><%= t.reward %></td>
+          <td><span class="status-badge status-<%= t.status %>"><%= getStatusLabel(t.status) %></span></td>
+          <td><%= t.created_at %></td>
+          <td><a href="/tasks/detail/<%= t.id %>" class="btn btn-sm">详情</a></td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+<% } %>

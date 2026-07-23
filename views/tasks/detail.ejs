@@ -1,0 +1,339 @@
+<% layout('layout') %>
+
+<div class="task-detail">
+  <div class="card">
+    <div class="task-header">
+      <h1><%= task.title %></h1>
+      <span class="status-badge status-<%= task.status %> status-badge-lg"><%= getStatusLabel(task.status) %></span>
+    </div>
+
+    <div class="task-meta">
+      <div class="meta-item">
+        <span class="meta-label">报酬</span>
+        <span class="meta-value"> <%- '&#x1F4B0;' %> <%= task.reward %></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">分类</span>
+        <span class="meta-value"><%= task.category %></span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-label">需求方</span>
+        <span class="meta-value"><%= task.requester_name %> （信用: <%= task.requester_credit %>）</span>
+      </div>
+      <% if (task.helper_name) { %>
+        <div class="meta-item">
+          <span class="meta-label">接单方</span>
+          <span class="meta-value"><%= task.helper_name %> （信用: <%= task.helper_credit %>）</span>
+        </div>
+      <% } %>
+      <div class="meta-item">
+        <span class="meta-label">发布时间</span>
+        <span class="meta-value"><%= task.created_at %></span>
+      </div>
+      <% if (task.location_name) { %>
+        <div class="meta-item">
+          <span class="meta-label">任务地点</span>
+          <span class="meta-value">📍 <%= task.location_name %></span>
+        </div>
+      <% } %>
+    </div>
+
+    <% if (task.is_flagged) { %>
+      <div class="alert alert-warning">
+        <strong>内容审核标记</strong> — 该任务已被系统标记为待审核。<br>
+        <small>原因: <%= task.flag_reason || '系统自动检测' %></small>
+        <% if (locals.user && locals.user.role === 'admin') { %>
+          <div style="margin-top:8px;">
+            <button onclick="adminApproveFlag(<%= task.id %>)" class="btn btn-accent btn-sm">通过</button>
+            <button onclick="adminRejectFlag(<%= task.id %>)" class="btn btn-danger btn-sm">驳回</button>
+          </div>
+        <% } %>
+      </div>
+    <% } %>
+
+    <div class="task-description">
+      <h3>任务描述</h3>
+      <p><%= task.description %></p>
+    </div>
+
+    <% if (task.evidence_path) { %>
+      <div class="task-evidence">
+        <h3>完成凭证</h3>
+        <img src="<%= task.evidence_path %>" alt="凭证图片" style="max-width: 400px">
+      </div>
+    <% } %>
+
+    <% if (task.dispute_reason) { %>
+      <div class="alert alert-warning" style="white-space:pre-line;">
+        <strong>争议/申诉记录：</strong>
+<%= task.dispute_reason %>
+      </div>
+    <% } %>
+
+    <% if (task.dispute_images) {
+      let images = [];
+      try { images = JSON.parse(task.dispute_images); } catch (e) {}
+      if (Array.isArray(images) && images.length > 0) { %>
+        <div class="task-evidence" style="margin-bottom:15px;">
+          <h3>争议截图</h3>
+          <% images.forEach(img => { %>
+            <a href="<%= img %>" target="_blank"><img src="<%= img %>" alt="争议截图" style="max-width:200px; margin:4px; border:1px solid var(--gray-200); border-radius:6px;"></a>
+          <% }); %>
+        </div>
+      <% } %>
+    <% } %>
+
+    <% if (task.admin_resolution) { %>
+      <div class="alert alert-info">
+        <strong>管理员裁决：</strong><%= task.admin_resolution %>
+        <% if (task.resolution_requester_deduct || task.resolution_helper_deduct) { %>
+          <br><small style="color:var(--orange-500);">
+            <% if (task.resolution_requester_deduct) { %>需求方扣 <strong><%= task.resolution_requester_deduct %></strong> 信用分<% } %>
+            <% if (task.resolution_requester_deduct && task.resolution_helper_deduct) { %>，<% } %>
+            <% if (task.resolution_helper_deduct) { %>接单方扣 <strong><%= task.resolution_helper_deduct %></strong> 信用分<% } %>
+          </small>
+        <% } %>
+      </div>
+    <% } %>
+
+    <% if (lowCreditWarning) { %>
+      <div class="alert alert-warning">
+        <strong>信用过低提醒</strong> — 该任务的需求方信用分低于 60，请谨慎接单。
+      </div>
+    <% } %>
+
+    <!-- 操作按钮 -->
+    <div class="task-actions">
+      <% if (locals.user) { %>
+        <!-- 接单方：接单 -->
+        <% if (task.status === 'pending' && locals.user.role !== 'requester' && task.requester_id !== locals.user.id) { %>
+          <button onclick="acceptTask(<%= task.id %>)" class="btn btn-primary">接单</button>
+        <% } %>
+
+        <!-- 需求方/管理员：取消任务 -->
+        <% if (task.status === 'pending' && (task.requester_id === locals.user.id || locals.user.role === 'admin')) { %>
+          <button onclick="cancelTask(<%= task.id %>)" class="btn btn-danger">取消任务</button>
+        <% } %>
+
+        <!-- 接单方：提交凭证 -->
+        <% if (task.status === 'in_progress' && task.helper_id === locals.user.id) { %>
+          <div style="margin-top: 20px;">
+            <h3>提交完成凭证</h3>
+            <form id="evidence-form" enctype="multipart/form-data">
+              <div class="form-group">
+                <label>上传凭证图片</label>
+                <input type="file" name="evidence" accept="image/*">
+              </div>
+              <div class="form-group">
+                <label>备注</label>
+                <input type="text" name="remark" placeholder="完成说明（可选）">
+              </div>
+              <button type="button" onclick="submitEvidence(<%= task.id %>)" class="btn btn-primary">提交凭证</button>
+            </form>
+          </div>
+        <% } %>
+
+        <!-- 需求方：验收 -->
+        <% if (task.status === 'pending_review' && task.requester_id === locals.user.id) { %>
+          <button onclick="confirmTask(<%= task.id %>)" class="btn btn-primary">验收确认</button>
+          <button onclick="showDisputeForm()" class="btn btn-warning">发起争议</button>
+        <% } %>
+
+        <!-- 发起争议 / 提交申诉 -->
+        <% if (locals.user && (task.requester_id === locals.user.id || task.helper_id === locals.user.id)) { %>
+          <!-- 未争议时：参与方可发起 -->
+          <% if (['in_progress', 'pending_review'].includes(task.status)) { %>
+            <button onclick="showDisputeForm('dispute')" class="btn btn-warning">发起争议</button>
+          <% } %>
+          <!-- 已争议时：对方可申诉 -->
+          <% if (task.status === 'disputed') {
+            const alreadyFiled = (task.dispute_reason || '').includes(
+              locals.user.id === task.requester_id ? '【需求方】' : '【接单方】'
+            );
+            if (!alreadyFiled) { %>
+              <button onclick="showDisputeForm('appeal')" class="btn btn-warning">提交申诉</button>
+            <% } %>
+          <% } %>
+        <% } %>
+
+        <!-- 争议/申诉表单 -->
+        <div id="dispute-form" style="display:none; margin-top: 20px;">
+          <h3 id="dispute-form-title">发起争议</h3>
+          <div class="form-group">
+            <textarea id="dispute-reason" placeholder="请说明原因" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label>上传截图/证据（可选）</label>
+            <input type="file" id="dispute-image" accept="image/*">
+          </div>
+          <button onclick="submitDispute(<%= task.id %>)" class="btn btn-warning">确认提交</button>
+          <button onclick="hideDisputeForm()" class="btn btn-secondary">取消</button>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- 状态变更日志 -->
+  <div class="card" style="margin-top: 20px;">
+    <h3>状态变更日志</h3>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>操作人</th>
+          <th>变更前</th>
+          <th>变更后</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% logs.forEach(log => { %>
+          <tr>
+            <td><%= log.created_at %></td>
+            <td><%= log.operator_name %></td>
+            <td><%= log.from_status ? getStatusLabel(log.from_status) : '-' %></td>
+            <td><%= getStatusLabel(log.to_status) %></td>
+            <td><%= log.remark || '-' %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 评价区域 -->
+  <% if (task.status === 'completed') { %>
+
+    <div class="card" style="margin-top: 20px;">
+      <h3>评价</h3>
+      <% if (reviews.length > 0) { %>
+        <% reviews.forEach(r => { %>
+          <div class="review-item">
+            <strong><%= r.reviewer_name %></strong>：
+            <% for (let i = 0; i < r.rating; i++) { %> <%- '&#x2B50;' %> <% } %>
+            <% if (r.comment) { %><p><%= r.comment %></p><% } %>
+            <small><%= r.created_at %></small>
+          </div>
+        <% }); %>
+      <% } %>
+
+      <% if (locals.user && !hasReviewed && (task.requester_id === locals.user.id || task.helper_id === locals.user.id)) { %>
+        <div style="margin-top: 15px;">
+          <h4>提交评价</h4>
+          <div class="form-group">
+            <label>评分</label>
+            <select id="review-rating">
+              <option value="5">5 星（非常好）</option>
+              <option value="4">4 星（不错）</option>
+              <option value="3">3 星（一般）</option>
+              <option value="2">2 星（较差）</option>
+              <option value="1">1 星（很差）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>评价内容</label>
+            <textarea id="review-comment" rows="2" placeholder="说点什么吧..."></textarea>
+          </div>
+          <button onclick="submitReview(<%= task.id %>)" class="btn btn-primary">提交评价</button>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<script>
+function acceptTask(taskId) {
+  if (!confirm('确定要接这个任务吗？')) return;
+  fetch('/tasks/' + taskId + '/accept', { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) location.reload();
+      else alert(data.error);
+    });
+}
+
+function submitEvidence(taskId) {
+  const form = document.getElementById('evidence-form');
+  const formData = new FormData(form);
+  fetch('/tasks/' + taskId + '/submit-evidence', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) location.reload();
+      else alert(data.error);
+    });
+}
+
+function confirmTask(taskId) {
+  if (!confirm('确认任务已完成并支付报酬？')) return;
+  fetch('/tasks/' + taskId + '/confirm', { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) location.reload();
+      else alert(data.error);
+    });
+}
+
+function showDisputeForm(mode) {
+  const form = document.getElementById('dispute-form');
+  const title = document.getElementById('dispute-form-title');
+  form.style.display = 'block';
+  title.textContent = mode === 'appeal' ? '提交申诉' : '发起争议';
+  document.getElementById('dispute-reason').value = '';
+}
+function hideDisputeForm() {
+  document.getElementById('dispute-form').style.display = 'none';
+}
+function submitDispute(taskId) {
+  const reason = document.getElementById('dispute-reason').value;
+  if (!reason) return alert('请填写原因');
+  const formData = new FormData();
+  formData.append('reason', reason);
+  const imageFile = document.getElementById('dispute-image').files[0];
+  if (imageFile) formData.append('dispute_image', imageFile);
+  fetch('/tasks/' + taskId + '/dispute', {
+    method: 'POST',
+    body: formData
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) location.reload();
+      else alert(data.error);
+    });
+}
+
+function submitReview(taskId) {
+  const rating = document.getElementById('review-rating').value;
+  const comment = document.getElementById('review-comment').value;
+  fetch('/reviews/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ task_id: taskId, rating: parseInt(rating), comment })
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) location.reload();
+      else alert(data.error);
+    });
+}
+
+function adminApproveFlag(taskId) {
+  fetch('/admin/approve-flag/' + taskId, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => { if (data.success) location.reload(); else alert(data.error); });
+}
+function adminRejectFlag(taskId) {
+  if (!confirm('确认驳回该任务？报酬将退还给需求方。')) return;
+  fetch('/admin/reject-flag/' + taskId, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => { if (data.success) location.reload(); else alert(data.error); });
+}
+
+function cancelTask(taskId) {
+  if (!confirm('确定取消该任务？冻结的报酬将退回你的余额。')) return;
+  fetch('/tasks/' + taskId + '/cancel', { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) location.reload();
+      else alert(data.error);
+    });
+}
+</script>

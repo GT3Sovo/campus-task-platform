@@ -1,0 +1,54 @@
+<% layout('layout') %>
+
+<h1>内容审核</h1>
+
+<% if (flaggedTasks.length === 0) { %>
+  <div class="empty-state">
+    <p>暂无待审核任务</p>
+  </div>
+<% } else { %>
+  <% flaggedTasks.forEach(t => { %>
+    <div class="card" style="margin-bottom:16px; border-left: 4px solid var(--orange-400);">
+      <div style="display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h3 style="margin-bottom:4px;">
+            <a href="/tasks/detail/<%= t.id %>"><%= t.title %></a>
+            <span class="status-badge status-<%= t.status %>" style="margin-left:8px;"><%= getStatusLabel(t.status) %></span>
+          </h3>
+          <p style="font-size:0.88rem; color:var(--gray-500);"><strong>需求方:</strong> <%= t.requester_name %>
+            <% if (t.helper_name) { %> | <strong>接单方:</strong> <%= t.helper_name %><% } %>
+            | <strong>报酬:</strong> <%= t.reward %>
+          </p>
+          <p style="font-size:0.86rem; color:var(--gray-600); margin-top:6px;"><%= t.description.substring(0, 150) %><%= t.description.length > 150 ? '...' : '' %></p>
+        </div>
+      </div>
+
+      <div class="alert alert-warning" style="margin-top:10px;">
+        <strong>审核原因:</strong> <%= t.flag_reason || '系统标记' %>
+      </div>
+
+      <div style="margin-top:12px; display:flex; gap:10px;">
+        <button onclick="approveFlag(<%= t.id %>)" class="btn btn-accent btn-sm">通过</button>
+        <button onclick="rejectFlag(<%= t.id %>)" class="btn btn-danger btn-sm">驳回</button>
+        <a href="/tasks/detail/<%= t.id %>" class="btn btn-outline btn-sm">查看详情</a>
+      </div>
+    </div>
+  <% }); %>
+<% } %>
+
+<a href="/admin/dashboard" class="btn btn-secondary" style="margin-top:16px;">返回管理后台</a>
+
+<script>
+function approveFlag(taskId) {
+  if (!confirm('确认审核通过？')) return;
+  fetch('/admin/approve-flag/' + taskId, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => { if (data.success) location.reload(); else alert(data.error); });
+}
+function rejectFlag(taskId) {
+  if (!confirm('确认驳回该任务？报酬将退还给需求方。')) return;
+  fetch('/admin/reject-flag/' + taskId, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => { if (data.success) location.reload(); else alert(data.error); });
+}
+</script>

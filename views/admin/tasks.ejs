@@ -1,0 +1,63 @@
+<% layout('layout') %>
+
+<h1>任务管理</h1>
+
+<div class="filter-bar">
+  <% const statuses = [
+    { key: '', label: '全部' },
+    { key: 'pending', label: '待接单' },
+    { key: 'in_progress', label: '进行中' },
+    { key: 'pending_review', label: '待验收' },
+    { key: 'completed', label: '已完成' },
+    { key: 'disputed', label: '争议中' }
+  ]; %>
+  <% statuses.forEach(s => { %>
+    <a href="/admin/tasks?status=<%= s.key %>"
+       class="btn <%= currentStatus === s.key ? 'btn-primary' : 'btn-outline' %>">
+      <%= s.label %>
+    </a>
+  <% }); %>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>标题</th>
+      <th>需求方</th>
+      <th>接单方</th>
+      <th>报酬</th>
+      <th>状态</th>
+      <th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% tasks.forEach(t => { %>
+      <tr>
+        <td><%= t.id %></td>
+        <td><a href="/tasks/detail/<%= t.id %>"><%= t.title %></a></td>
+        <td><%= t.requester_name %></td>
+        <td><%= t.helper_name || '-' %></td>
+        <td><%= t.reward %></td>
+        <td><span class="status-badge status-<%= t.status %>"><%= getStatusLabel(t.status) %></span></td>
+        <td>
+          <% if (t.status !== 'completed') { %>
+            <button onclick="cancelTask(<%= t.id %>)" class="btn btn-sm btn-danger">强制取消</button>
+          <% } %>
+        </td>
+      </tr>
+    <% }); %>
+  </tbody>
+</table>
+
+<script>
+function cancelTask(taskId) {
+  if (!confirm('确定要强制取消该任务吗？')) return;
+  fetch('/admin/cancel-task/' + taskId, { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) location.reload();
+      else alert(data.error);
+    });
+}
+</script>
